@@ -1,0 +1,23 @@
+[Unit]
+Description=Native eBPF CLAT on %I
+Wants=network-online.target
+After=systemd-sysext.service network-online.target
+
+[Service]
+Type=simple
+Environment=CLAT_ARGS=
+EnvironmentFile=-/etc/flatcar-clat/%i.conf
+ExecStart=/usr/bin/flatcar-clat --object /usr/libexec/flatcar-clat/clat.bpf.o --interface %I $CLAT_ARGS
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_BPF
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW CAP_BPF
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_NETLINK AF_INET AF_INET6
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=15s
+
+[Install]
+WantedBy=multi-user.target
