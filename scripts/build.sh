@@ -46,10 +46,11 @@ build_image \
 
 docker image inspect "$image" --format '{{.Id}}' > "$output_directory/container-image-id.txt"
 
-cd "$output_directory"
-
-if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum flatcar-clat.raw flatcar-clat-container.tar.gz
-else
-  shasum -a 256 flatcar-clat.raw flatcar-clat-container.tar.gz
-fi > SHA256SUMS
+(
+  cd "$output_directory"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum flatcar-clat.raw flatcar-clat-container.tar.gz
+  else
+    shasum -a 256 flatcar-clat.raw flatcar-clat-container.tar.gz
+  fi
+) > SHA256SUMS
