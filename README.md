@@ -8,7 +8,7 @@ Go loader for NetworkManager's CLAT eBPF program. Require a router advertising P
 ./scripts/build.sh arm64
 ```
 
-Use `amd64` for x86-64. Artifacts and checksums are in `dist/ARCH/`.
+Use `amd64` for x86-64. Artifacts (sysext, RPM, container) and checksums are in `dist/ARCH/`.
 
 To change the upstream revision:
 
@@ -37,6 +37,18 @@ sudo systemctl daemon-reload
 sudo install -D -m 0644 test.conf /etc/flatcar-clat/eth0.conf
 sudo systemctl enable --now flatcar-clat@eth0.service
 sudo journalctl -u flatcar-clat@eth0.service -f
+```
+
+## RPM (Rocky Linux, RHEL)
+
+`dist/ARCH/flatcar-clat.rpm` installs the same loader, BPF object and unit
+under `/usr`. Set `CLAT_VERSION` as a build argument to change the package
+version.
+
+```sh
+sudo dnf install -y ./flatcar-clat.rpm
+echo 'CLAT_ARGS=--default-route' | sudo tee /etc/flatcar-clat/eth0.conf
+sudo systemctl enable --now flatcar-clat@eth0.service
 ```
 
 ## Container

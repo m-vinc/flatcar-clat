@@ -1,0 +1,31 @@
+name: flatcar-clat
+arch: ${TARGETARCH}
+platform: linux
+version: ${CLAT_VERSION}
+release: 1
+section: net
+maintainer: ChevalRouting
+description: Native eBPF CLAT loader built on the NetworkManager CLAT program
+homepage: https://github.com/m-vinc/flatcar-clat
+license: GPL-2.0-or-later
+contents:
+  - src: /out/nm-clat
+    dst: /usr/bin/flatcar-clat
+    file_info:
+      mode: 0755
+  - src: /src/clat.bpf.o
+    dst: /usr/libexec/flatcar-clat/clat.bpf.o
+    file_info:
+      mode: 0644
+  - src: /src/packaging/flatcar-clat@.service
+    dst: /usr/lib/systemd/system/flatcar-clat@.service
+    file_info:
+      mode: 0644
+  - src: /src/COPYING
+    dst: /usr/share/licenses/flatcar-clat/LICENSE
+    file_info:
+      mode: 0644
+  - dst: /etc/flatcar-clat
+    type: dir
+    file_info:
+      mode: 0755

@@ -34,6 +34,7 @@ COPY *.go ./
 RUN clang \
       -O2 -g \
       -target bpfel \
+      $([ "$(uname -m)" = x86_64 ] && echo -D__x86_64__) \
       -I/usr/include/$(gcc -dumpmachine) \
       -c bpf/clat.bpf.c \
       -o clat.bpf.o
@@ -67,3 +68,20 @@ RUN /src/scripts/package-sysext.sh "$TARGETARCH"
 FROM scratch AS sysext
 
 COPY --from=sysext-build /out/flatcar-clat.raw /flatcar-clat.raw
+
+FROM build AS rpm-build
+
+ARG NFPM_VERSION=v2.43.0
+RUN go install github.com/goreleaser/nfpm/v2/cmd/nfpm@${NFPM_VERSION}
+
+COPY packaging/flatcar-clat@.service packaging/nfpm.yaml /src/packaging/
+
+ARG TARGETARCH
+ARG CLAT_VERSION=0.1.0
+RUN mkdir -p /out/rpm && \
+    TARGETARCH="$TARGETARCH" CLAT_VERSION="$CLAT_VERSION" \
+      nfpm package --config /src/packaging/nfpm.yaml --packager rpm --target /out/rpm/flatcar-clat.rpm
+
+FROM scratch AS rpm
+
+COPY --from=rpm-build /out/rpm/flatcar-clat.rpm /flatcar-clat.rpm
