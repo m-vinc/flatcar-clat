@@ -1,0 +1,40 @@
+#!/sbin/openrc-run
+
+iface=${RC_SVCNAME#*.}
+config=/etc/flatcar-clat/$iface.conf
+
+description="Native eBPF CLAT on $iface"
+command=/usr/bin/flatcar-clat
+supervisor=supervise-daemon
+respawn_delay=10
+respawn_max=0
+retry=TERM/15
+no_new_privs=yes
+error_logger="logger -t $RC_SVCNAME -p daemon.err"
+
+depend() {
+	need net
+	use logger
+}
+
+start_pre() {
+	if [ "$iface" = "$RC_SVCNAME" ]; then
+		eerror "$RC_SVCNAME needs an interface: ln -s flatcar-clat /etc/init.d/flatcar-clat.eth0"
+		return 1
+	fi
+
+	CLAT_ARGS=
+	if [ -f "$config" ]; then
+		while IFS= read -r line; do
+			case $line in
+				CLAT_ARGS=*) CLAT_ARGS=${line#CLAT_ARGS=} ;;
+			esac
+		done < "$config"
+	fi
+
+	case $CLAT_ARGS in
+		\"*\"|\'*\') CLAT_ARGS=${CLAT_ARGS#?} CLAT_ARGS=${CLAT_ARGS%?} ;;
+	esac
+
+	command_args="--object /usr/libexec/flatcar-clat/clat.bpf.o --interface $iface $CLAT_ARGS"
+}

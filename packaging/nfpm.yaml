@@ -19,8 +19,14 @@ contents:
       mode: 0644
   - src: /src/packaging/flatcar-clat@.service
     dst: /usr/lib/systemd/system/flatcar-clat@.service
+    packager: rpm
     file_info:
       mode: 0644
+  - src: /src/packaging/flatcar-clat.initd
+    dst: /etc/init.d/flatcar-clat
+    packager: apk
+    file_info:
+      mode: 0755
   - src: /src/COPYING
     dst: /usr/share/licenses/flatcar-clat/LICENSE
     file_info:

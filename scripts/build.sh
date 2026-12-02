@@ -48,13 +48,17 @@ build_image \
   --target rpm \
   --output "type=local,dest=$output_directory"
 
+build_image \
+  --target apk \
+  --output "type=local,dest=$output_directory"
+
 docker image inspect "$image" --format '{{.Id}}' > "$output_directory/container-image-id.txt"
 
 (
   cd "$output_directory"
   if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum flatcar-clat.raw flatcar-clat.rpm flatcar-clat-container.tar.gz
+    sha256sum flatcar-clat.raw flatcar-clat.rpm flatcar-clat.apk flatcar-clat-container.tar.gz
   else
-    shasum -a 256 flatcar-clat.raw flatcar-clat.rpm flatcar-clat-container.tar.gz
+    shasum -a 256 flatcar-clat.raw flatcar-clat.rpm flatcar-clat.apk flatcar-clat-container.tar.gz
   fi
-) > SHA256SUMS
+) > "$output_directory/SHA256SUMS"

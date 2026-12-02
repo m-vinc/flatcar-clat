@@ -69,19 +69,24 @@ FROM scratch AS sysext
 
 COPY --from=sysext-build /out/flatcar-clat.raw /flatcar-clat.raw
 
-FROM build AS rpm-build
+FROM build AS package-build
 
 ARG NFPM_VERSION=v2.43.0
 RUN go install github.com/goreleaser/nfpm/v2/cmd/nfpm@${NFPM_VERSION}
 
-COPY packaging/flatcar-clat@.service packaging/nfpm.yaml /src/packaging/
+COPY packaging/flatcar-clat@.service packaging/flatcar-clat.initd packaging/nfpm.yaml /src/packaging/
 
 ARG TARGETARCH
 ARG CLAT_VERSION=0.1.0
-RUN mkdir -p /out/rpm && \
-    TARGETARCH="$TARGETARCH" CLAT_VERSION="$CLAT_VERSION" \
-      nfpm package --config /src/packaging/nfpm.yaml --packager rpm --target /out/rpm/flatcar-clat.rpm
+RUN mkdir -p /out/rpm /out/apk && \
+    export TARGETARCH CLAT_VERSION && \
+    nfpm package --config /src/packaging/nfpm.yaml --packager rpm --target /out/rpm/flatcar-clat.rpm && \
+    nfpm package --config /src/packaging/nfpm.yaml --packager apk --target /out/apk/flatcar-clat.apk
 
 FROM scratch AS rpm
 
-COPY --from=rpm-build /out/rpm/flatcar-clat.rpm /flatcar-clat.rpm
+COPY --from=package-build /out/rpm/flatcar-clat.rpm /flatcar-clat.rpm
+
+FROM scratch AS apk
+
+COPY --from=package-build /out/apk/flatcar-clat.apk /flatcar-clat.apk
