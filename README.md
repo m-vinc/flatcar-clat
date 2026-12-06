@@ -82,6 +82,31 @@ docker run --rm --name flatcar-clat --network host \
 Run only one loader per interface. The test config preserves native IPv4 and
 routes only `1.1.1.1/32` through CLAT. For an IPv6-only VM, use `--default-route`.
 
+## Neighbour refresh
+
+On a fabric whose hypervisors act as an anycast gateway and announce guests as
+EVPN type-2 routes, the routers reach a guest address only while the hypervisor
+holds a valid neighbour entry for it. The CLAT IPv6 address never speaks on its
+own, so the hypervisor would not learn it and replies to translated traffic
+would be lost.
+
+The loader sends one Neighbor Solicitation for the gateway, unicast with hop
+limit 255 from the CLAT IPv6 address with the interface's link-layer address,
+when it attaches and whenever the link comes back. The gateway creates a STALE
+entry for the CLAT address from it (RFC 4861, 7.2.3), answers, and confirms the
+entry with its own probe. zebra advertises STALE and REACHABLE neighbours alike
+when EVPN multihoming is off, and withdraws them when they fail or disappear.
+
+A STALE entry stays as long as the hypervisor's neighbour table holds fewer than
+`gc_thresh1` (128) entries. Above it, the kernel removes an entry `gc_stale_time`
+(60 s) after it was last confirmed or used. The loader therefore watches for the
+gateway's probes of the CLAT address and solicits again only after
+`--neighbour-refresh` (50 s) without one, retrying after 10 s, then 20 s and 40 s
+when no probe follows. Translated traffic makes the gateway probe on its own, so a
+busy CLAT sends nothing; an idle one exchanges four packets every 55 s or so, none
+of which leaves the link. `--neighbour-refresh 0` keeps only the solicitations at
+start and on link up, enough when the hypervisors' tables stay small.
+
 ## Verify and stop
 
 ```sh

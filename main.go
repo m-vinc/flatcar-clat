@@ -21,6 +21,7 @@ type options struct {
 	prefix       string
 	routes       routeFlags
 	defaultRoute bool
+	refresh      time.Duration
 }
 
 type routeFlags []string
@@ -48,6 +49,7 @@ func main() {
 	flag.StringVar(&opts.prefix, "pref64", "", "select an advertised PREF64 when multiple are present")
 	flag.Var(&opts.routes, "route", "IPv4 destination to translate, repeatable; no routes by default")
 	flag.BoolVar(&opts.defaultRoute, "default-route", false, "add a CLAT IPv4 default route, only when no IPv4 default exists")
+	flag.DurationVar(&opts.refresh, "neighbour-refresh", 50*time.Second, "solicit the gateway from the CLAT IPv6 address after this long without being probed for it; 0 solicits only at start and when the link comes back")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -60,6 +62,10 @@ func main() {
 func run(ctx context.Context, opts options) error {
 	if opts.device == "" {
 		return errors.New("--interface is required")
+	}
+
+	if opts.refresh < 0 {
+		return errors.New("--neighbour-refresh must not be negative")
 	}
 
 	conn, err := openDiscovery(opts.device, opts.prefix)
@@ -85,6 +91,15 @@ func run(ctx context.Context, opts options) error {
 	}
 
 	defer session.Close()
+	keeper, err := openNeighbourKeeper(opts.device, session.local6, ad.prefix.Addr(), opts.refresh)
+	if err != nil {
+		return fmt.Errorf("neighbour keeper: %w", err)
+	}
+
+	defer keeper.Close()
+	keeperCtx, stopKeeper := context.WithCancel(ctx)
+	defer stopKeeper()
+	go keeper.run(keeperCtx)
 	log.Printf("CLAT attached: interface=%s IPv4=%s IPv6=%s PREF64=%s router=%s", opts.device, session.local4, session.local6, ad.prefix, ad.router)
 	return conn.watch(ctx, ad)
 }

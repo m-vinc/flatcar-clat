@@ -77,7 +77,7 @@ RUN go install github.com/goreleaser/nfpm/v2/cmd/nfpm@${NFPM_VERSION}
 COPY packaging/flatcar-clat@.service packaging/flatcar-clat.initd packaging/nfpm.yaml /src/packaging/
 
 ARG TARGETARCH
-ARG CLAT_VERSION=0.1.0
+ARG CLAT_VERSION=0.2.0
 RUN mkdir -p /out/rpm /out/apk && \
     export TARGETARCH CLAT_VERSION && \
     nfpm package --config /src/packaging/nfpm.yaml --packager rpm --target /out/rpm/flatcar-clat.rpm && \
